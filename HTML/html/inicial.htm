@@ -1,131 +1,235 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bibliosesi - Início</title>
+    <title>BIBLIOSESI - Início</title>
+
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/responsivos.css">
     <link rel="stylesheet" href="../css/header.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Lexend:wght@100..900&family=Sora:wght@100..800&display=swap');
-    </style>
-    <link rel="icon" href="../img/logo.png">
+    <link rel="stylesheet" href="../css/inicial.css">
 
-    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap');
+    </style>
+
+    <link rel="icon" href="../img/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/jsonwebtoken@9.0.3/index.min.js"></script>
 </head>
 
 <body>
+
     <header>
         <div class="ordena">
-            <img src="../img/logo.png" alt="bibliosesi logo">
+            <img src="../img/logo.png" alt="Bibliosesi logo">
             <h1>Biblioteca Virtual</h1>
             <i class="fa-solid fa-bars bt-menu"></i>
         </div>
     </header>
-    <div class="overlay" id="overlay"></div>
-    <div class="navegar">
-    <nav>
-        <ul>
-            <div class="nav-links">
-                <i class="fa-solid fa-house"></i><li><a href="inicial.htm">Início</a></li>
-            </div>
-            <div class="nav-links">
-                <i class="fa-solid fa-circle-user"></i><li><a href="perfil.htm">Perfil do Usuário</a></li>
-            </div>
-            <div class="nav-links">
-                <i class="fa-solid fa-folder-open"></i><li><a href="emprestimos.htm">Empréstimos</a></li>
-            </div>
-            <div class="nav-links">
-                <i class="fa-solid fa-book"></i><li><a href="catalogo.htm">Catálogo</a></li>
-            </div>
-            <div class="nav-links" id="link-administracao">
-                <i class="fa-solid fa-user-shield"></i><li><a href="admin.htm">Administração</a></li>
-            </div>
-            <div class="bt-sair">
-                <button type="button" onclick="logoff()">
-                    Sair <i class="fa-solid fa-right-to-bracket"></i>
-                </button>
-            </div>
-        </ul>
-    </nav>
-</div>
 
-    <!--------------------------------------->
-    <main>
-        <section id="not">
-            <h2>Principais Notícias da Semana</h2>
-            <div class="cont-noticias">
-                <div class="noticias">
-                    <div class="noticia">
-                        <p id="titulo-materia">Mês do Livro: veja 7 caminhos para formar leitores na era digital</p>
-                        <p>Educadores apontam estratégias práticas para estimular a leitura de crianças e adolescentes em meio à disputa com as telas</p>
-                        <div class="cont-img">
-                            <img id="imagem-not" src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/leitura-era-digital.jpg?w=1200&h=900&crop=0">
-                        </div>
-                        <a href="https://www.cnnbrasil.com.br/educacao/mes-do-livro-veja-7-caminhos-para-formar-leitores-na-era-digital/" target="_blank">
-                            Clique aqui e confira a matéria completa
-                        </a>
-                    </div>
-                    <!--------------------------------------->
-                    <span class="not-divisor"></span>
-                    <!--------------------------------------->
-                    <div class="noticia">
-                        <p id="titulo-materia">Prêmio celebra diversidade cultural e formação de leitores-escritores</p>
-                        <p>Prêmio contempla duas categorias: Escritores Regionais e Jovens Escritores (para estudantes do 6º ao 9º ano)</p>
-                        <div class="cont-img">
-                            <img id="imagem-not" src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/premio-literatura.jpg?w=1200&h=900&crop=0">
-                        </div>
-                        <a href="https://www.cnnbrasil.com.br/educacao/premio-celebra-diversidade-cultural-e-formacao-de-leitores-escritores/" target="_blank">
-                            Clique aqui e confira a matéria completa
-                        </a>
-                    </div>
-                    <!--------------------------------------->
-                    <div class="noticia">
-                        <p id="titulo-materia">15 escritoras brasileiras para conhecer e ler em 2026</p>
-                        <p>Neste Dia Internacional da Mulher conheça autoras brasileiras que podem fazer parte da sua próxima leitura</p>
-                        <div class="cont-img">
-                            <img id="imagem-not" src="https://i.metroimg.com/S1FKNisuo6qDxckB_TvQziqKr0wUtfvDd5f2De7Bgho/w:900/q:85/f:webp/plain/https://images.metroimg.com/2026/03/sincerely-media-du5mcbbainq-unsplash.jpg">
-                        </div>
-                        <a href="https://www.metropoles.com/entretenimento/literatura/15-escritoras-brasileiras-para-conhecer-e-ler-em-2026" target="_blank">
-                            Clique aqui e confira a matéria completa
-                        </a>
-                    </div>
-                    <!--------------------------------------->
-                    <span class="not-divisor"></span>
-                    <!--------------------------------------->
-                    <div class="noticia">
-                        <p id="titulo-materia">Livros gratuitos em aplicativo do MEC? Saiba como utilizar a plataforma</p>
-                        <p>Com tecnologia que mescla títulos de domínio público e lançamentos de mercado, MEC Livros reúne um catálogo de quase 8 mil obras literárias</p>
-                        <div class="cont-img">
-                            <img id="imagem-not" src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/mec-livros.jpg?w=1024">
-                        </div>
-                        <a href="https://www.cnnbrasil.com.br/educacao/livros-gratuitos-em-aplicativo-do-mec-saiba-como-utilizar-a-plataforma/" target="_blank">
-                            Clique aqui e confira a matéria completa
-                        </a>
-                    </div>
+    <div class="overlay" id="overlay"></div>
+
+    <div class="navegar">
+        <nav>
+            <ul>
+                <div class="nav-links">
+                    <i class="fa-solid fa-house"></i>
+                    <li><a href="inicial.htm">Início</a></li>
                 </div>
+
+                <div class="nav-links">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <li><a href="perfil.htm">Perfil do Usuário</a></li>
+                </div>
+
+                <div class="nav-links">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <li><a href="emprestimos.htm">Empréstimos</a></li>
+                </div>
+
+                <div class="nav-links">
+                    <i class="fa-solid fa-book"></i>
+                    <li><a href="catalogo.htm">Catálogo</a></li>
+                </div>
+
+                <div class="nav-links" id="link-administracao">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <li><a href="admin.htm">Administração</a></li>
+                </div>
+
+                <div class="bt-sair">
+                    <button type="button" onclick="logoff()">
+                        Sair <i class="fa-solid fa-right-to-bracket"></i>
+                    </button>
+                </div>
+            </ul>
+        </nav>
+    </div>
+
+    <main class="inicio">
+
+        <section class="boas-vindas">
+            <div>
+                <span>PORTAL BIBLIOSESI</span>
+                <h2>O universo dos livros começa aqui.</h2>
+                <p>
+                    Descubra novidades, conheça autores e fique por dentro
+                    de tudo o que acontece no mundo da literatura.
+                </p>
+                <a href="catalogo.htm">
+                    Explore nosso catálogo
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="boas-vindas-img">
+                <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1000"
+                    alt="Estante repleta de livros">
             </div>
         </section>
-    </main>
-</body>
-<script src="../script.js"></script>
-<script>
-    function verificarLogin() {
-        const token = localStorage.getItem("token");
 
-        if (!token) {
-            window.location.replace("login.htm");
-            return false;
+        <section class="noticias">
+
+            <div class="titulo-secao">
+                <div>
+                    <span>FIQUE POR DENTRO</span>
+                    <h2>Notícias do mundo literário</h2>
+                    <p>Informação, cultura e inspiração para quem ama ler.</p>
+                </div>
+            </div>
+
+            <article class="noticia-destaque">
+                <div class="destaque-img">
+                    <img src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/leitura-era-digital.jpg?w=1200&h=900&crop=0"
+                        alt="Leitura e tecnologia">
+                </div>
+
+                <div class="destaque-conteudo">
+                    <span class="categoria">EDUCAÇÃO E LEITURA</span>
+                    <h3>Mês do Livro: veja 7 caminhos para formar leitores na era digital</h3>
+                    <p>
+                        Educadores apontam estratégias práticas para estimular
+                        a leitura de crianças e adolescentes em meio à disputa com as telas.
+                    </p>
+                    <a href="https://www.cnnbrasil.com.br/educacao/mes-do-livro-veja-7-caminhos-para-formar-leitores-na-era-digital/"
+                        target="_blank" rel="noopener noreferrer">
+                        Ler matéria completa <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+
+            <div class="titulo-lista">
+                <h3>Últimas notícias</h3>
+                <span>Explore outros assuntos</span>
+            </div>
+
+            <div class="grade-noticias">
+
+                <article class="card-noticia">
+                    <div class="card-img">
+                        <img src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/premio-literatura.jpg?w=1200&h=900&crop=0"
+                            alt="Prêmio de literatura">
+                    </div>
+
+                    <div class="card-conteudo">
+                        <span class="categoria">LITERATURA</span>
+                        <h3>Prêmio celebra diversidade cultural e formação de leitores-escritores</h3>
+                        <p>
+                            Prêmio contempla categorias voltadas a escritores regionais
+                            e jovens estudantes.
+                        </p>
+                        <a href="https://www.cnnbrasil.com.br/educacao/premio-celebra-diversidade-cultural-e-formacao-de-leitores-escritores/"
+                            target="_blank" rel="noopener noreferrer">
+                            Conferir notícia <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </article>
+
+                <article class="card-noticia">
+                    <div class="card-img">
+                        <img src="https://i.metroimg.com/S1FKNisuo6qDxckB_TvQziqKr0wUtfvDd5f2De7Bgho/w:900/q:85/f:webp/plain/https://images.metroimg.com/2026/03/sincerely-media-du5mcbbainq-unsplash.jpg"
+                            alt="Livros e literatura">
+                    </div>
+
+                    <div class="card-conteudo">
+                        <span class="categoria">AUTORES</span>
+                        <h3>15 escritoras brasileiras para conhecer e ler em 2026</h3>
+                        <p>
+                            Conheça autoras brasileiras que podem fazer parte
+                            da sua próxima leitura.
+                        </p>
+                        <a href="https://www.metropoles.com/entretenimento/literatura/15-escritoras-brasileiras-para-conhecer-e-ler-em-2026"
+                            target="_blank" rel="noopener noreferrer">
+                            Conferir notícia <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </article>
+
+                <article class="card-noticia">
+                    <div class="card-img">
+                        <img src="https://admin.cnnbrasil.com.br/wp-content/uploads/sites/12/2026/04/mec-livros.jpg?w=1024"
+                            alt="Plataforma de livros digitais">
+                    </div>
+
+                    <div class="card-conteudo">
+                        <span class="categoria">TECNOLOGIA</span>
+                        <h3>Livros gratuitos em aplicativo do MEC? Saiba como utilizar a plataforma</h3>
+                        <p>
+                            MEC Livros reúne milhares de obras literárias
+                            em uma plataforma digital.
+                        </p>
+                        <a href="https://www.cnnbrasil.com.br/educacao/livros-gratuitos-em-aplicativo-do-mec-saiba-como-utilizar-a-plataforma/"
+                            target="_blank" rel="noopener noreferrer">
+                            Conferir notícia <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <section class="chamada-catalogo">
+            <div>
+                <span>SUA PRÓXIMA LEITURA ESTÁ AQUI</span>
+                <h2>Encontre uma história para chamar de sua.</h2>
+                <p>Explore nosso acervo e descubra novos livros.</p>
+            </div>
+
+            <a href="catalogo.htm">
+                Acessar catálogo <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </section>
+
+        <footer class="rodape">
+            <img src="../img/logo.png" alt="Bibliosesi">
+            <p>BIBLIOSESI — Sua biblioteca, seu universo.</p>
+        </footer>
+
+    </main>
+
+    <script src="../script.js"></script>
+
+    <script>
+        function verificarLogin() {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                window.location.replace("login.htm");
+                return false;
+            }
+
+            return true;
         }
 
-        return true;
-    }
+        if (!verificarLogin()) {
+            document.body.style.display = "none";
+        }
+    </script>
 
-    if (!verificarLogin()) {
-        document.body.style.display = "none";
-    }
-</script>
+</body>
+
 </html>

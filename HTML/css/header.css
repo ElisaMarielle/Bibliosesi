@@ -44,12 +44,12 @@ header .ordena{
 
 
 /*============== NAVEGAÇÃO ==============*/
-.navegar nav ul{
+.navegar nav ul {
     list-style: none;
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr;
+    display: flex;
+    flex-direction: column;
     padding: 0;
+    height: 100%;
 }
 .navegar nav ul i{
     font-size: 20px;
@@ -92,16 +92,23 @@ nav ul li a:hover::after {
     margin: auto;
     padding: 20px;
 }
-.bt-sair button{
-    margin-right: 20px;
+.navegar nav .bt-sair {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding: 25px 20px;
+}
+
+.bt-sair button {
     border: none;
     background-color: transparent;
-    color:var(--white);
+    color: var(--white);
     font-family: lexend;
     font-size: 14px;
     display: flex;
     align-items: center;
     gap: 8px;
+    cursor: pointer;
 }
 .bt-sair button:hover{
     border-bottom: 1px solid var(--white);
