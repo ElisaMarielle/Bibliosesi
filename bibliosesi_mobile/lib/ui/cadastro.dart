@@ -56,7 +56,12 @@ class _CadastroLivroState extends State<CadastroLivro> {
       try {
         final usuario =
             jsonDecode(usuarioSalvo) as Map<String, dynamic>;
-        administrador = usuario['funcao'] == 'ADM';
+
+        final funcao = usuario['funcao']?.toString().toUpperCase();
+
+        administrador = funcao == 'ADM' ||
+            funcao == 'ADMIN' ||
+            funcao == 'ADMINISTRADOR';
       } catch (_) {
         administrador = false;
       }
@@ -191,9 +196,7 @@ class _CadastroLivroState extends State<CadastroLivro> {
               mensagem = detalhe.toString();
             }
           }
-        } catch (_) {
-          // Mantém a mensagem padrão se a API não retornar JSON.
-        }
+        } catch (_) {}
 
         throw Exception(mensagem);
       }
@@ -202,7 +205,6 @@ class _CadastroLivroState extends State<CadastroLivro> {
 
       mostrarMensagem('Livro cadastrado com sucesso!');
 
-      // Retorna ao catálogo, que poderá atualizar a lista.
       Navigator.pop(context, true);
     } catch (e) {
       mostrarMensagem(
@@ -222,12 +224,14 @@ class _CadastroLivroState extends State<CadastroLivro> {
     required String dica,
     required IconData icone,
   }) {
+    final cores = Theme.of(context).colorScheme;
+
     return InputDecoration(
       labelText: titulo,
       hintText: dica,
-      labelStyle: const TextStyle(color: Colors.white70),
-      hintStyle: const TextStyle(
-        color: Colors.white38,
+      labelStyle: TextStyle(color: cores.onSurfaceVariant),
+      hintStyle: TextStyle(
+        color: cores.onSurfaceVariant.withValues(alpha: 0.65),
         fontSize: 13,
       ),
       prefixIcon: Icon(
@@ -235,14 +239,14 @@ class _CadastroLivroState extends State<CadastroLivro> {
         color: const Color(0xFFE57373),
       ),
       filled: true,
-      fillColor: const Color(0xFF121212),
+      fillColor: cores.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: cores.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: cores.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -262,6 +266,8 @@ class _CadastroLivroState extends State<CadastroLivro> {
     int linhas = 1,
     TextInputType teclado = TextInputType.text,
   }) {
+    final cores = Theme.of(context).colorScheme;
+
     return TextField(
       controller: controller,
       enabled: !carregando,
@@ -269,7 +275,7 @@ class _CadastroLivroState extends State<CadastroLivro> {
       minLines: linhas == 1 ? 1 : linhas,
       maxLines: linhas,
       textCapitalization: TextCapitalization.sentences,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: cores.onSurface),
       decoration: decoracao(
         titulo: titulo,
         dica: dica,
@@ -280,10 +286,18 @@ class _CadastroLivroState extends State<CadastroLivro> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
+    final fundo = tema.scaffoldBackgroundColor;
+    final cartao = tema.cardColor;
+    final texto = cores.onSurface;
+    final textoSecundario = cores.onSurfaceVariant;
+
     if (verificandoSessao) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF121212),
-        body: Center(
+      return Scaffold(
+        backgroundColor: fundo,
+        body: const Center(
           child: CircularProgressIndicator(
             color: Color(0xFFE57373),
           ),
@@ -292,10 +306,10 @@ class _CadastroLivroState extends State<CadastroLivro> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: fundo,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF822D2D),
-        foregroundColor: Colors.white,
+        backgroundColor: tema.appBarTheme.backgroundColor,
+        foregroundColor: tema.appBarTheme.foregroundColor,
         title: const Text('Cadastrar livro'),
       ),
       body: SafeArea(
@@ -307,7 +321,7 @@ class _CadastroLivroState extends State<CadastroLivro> {
               child: Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E1E),
+                  color: cartao,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: const Color(0xFF822D2D),
@@ -322,22 +336,22 @@ class _CadastroLivroState extends State<CadastroLivro> {
                       color: Color(0xFFE57373),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Cadastre um livro!',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: texto,
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Preencha as informações do livro para '
                       'adicioná-lo ao catálogo.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white60,
+                        color: textoSecundario,
                         fontSize: 14,
                       ),
                     ),
@@ -383,10 +397,10 @@ class _CadastroLivroState extends State<CadastroLivro> {
                       icone: Icons.category_outlined,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Para vários gêneros, separe os nomes por vírgula.',
                       style: TextStyle(
-                        color: Colors.white54,
+                        color: textoSecundario,
                         fontSize: 12,
                       ),
                     ),
@@ -408,11 +422,11 @@ class _CadastroLivroState extends State<CadastroLivro> {
                       teclado: TextInputType.url,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Use um link direto para uma imagem acessível '
                       'pela internet.',
                       style: TextStyle(
-                        color: Colors.white54,
+                        color: textoSecundario,
                         fontSize: 12,
                       ),
                     ),
@@ -421,8 +435,7 @@ class _CadastroLivroState extends State<CadastroLivro> {
                     SizedBox(
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed:
-                            carregando ? null : cadastrarLivro,
+                        onPressed: carregando ? null : cadastrarLivro,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF822D2D),
                           disabledBackgroundColor:
@@ -460,9 +473,9 @@ class _CadastroLivroState extends State<CadastroLivro> {
                           ? null
                           : () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        side: const BorderSide(
-                          color: Colors.white24,
+                        foregroundColor: textoSecundario,
+                        side: BorderSide(
+                          color: cores.outlineVariant,
                         ),
                         minimumSize: const Size.fromHeight(48),
                       ),

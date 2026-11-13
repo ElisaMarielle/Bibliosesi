@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -57,7 +58,6 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
     final senha = senhaController.text;
     final confirmarSenha = confirmarSenhaController.text;
 
-    // Validação dos campos.
     if (nome.isEmpty ||
         email.isEmpty ||
         rmTexto.isEmpty ||
@@ -95,7 +95,6 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
     });
 
     try {
-      // Envia os dados para o backend publicado.
       final resposta = await http
           .post(
             Uri.parse('$urlBase/usuarios/cadastrar'),
@@ -117,13 +116,15 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
           resposta.statusCode < 300) {
         if (!mounted) return;
 
-        // Cadastro realizado: retorna para a tela de login.
+        final tema = Theme.of(context);
+        final cores = tema.colorScheme;
+
         await showDialog<void>(
           context: context,
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1E1E1E),
+              backgroundColor: tema.cardColor,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
@@ -132,14 +133,14 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                 color: Color(0xFFE57373),
                 size: 52,
               ),
-              title: const Text(
+              title: Text(
                 'Cadastro realizado!',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: cores.onSurface),
               ),
-              content: const Text(
+              content: Text(
                 'Sua conta foi cadastrada com sucesso. '
                 'Agora você pode entrar no BiblioSesi.',
-                style: TextStyle(color: Colors.white70),
+                style: TextStyle(color: cores.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
               actions: [
@@ -169,7 +170,6 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
           (route) => false,
         );
       } else {
-        // Tenta mostrar a mensagem devolvida pela API.
         String mensagem =
             'Não foi possível realizar o cadastro '
             '(HTTP ${resposta.statusCode}).';
@@ -188,9 +188,7 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
               mensagem = mensagemApi.toString();
             }
           }
-        } catch (_) {
-          // Mantém a mensagem padrão se a resposta não for JSON.
-        }
+        } catch (_) {}
 
         mostrarMensagem(mensagem);
       }
@@ -222,28 +220,31 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
     required IconData icone,
     Widget? sufixo,
   }) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
     return InputDecoration(
       labelText: titulo,
       hintText: dica,
-      labelStyle: const TextStyle(color: Colors.white70),
-      hintStyle: const TextStyle(
-        color: Colors.white38,
+      labelStyle: TextStyle(color: cores.onSurfaceVariant),
+      hintStyle: TextStyle(
+        color: cores.onSurfaceVariant.withValues(alpha: 0.65),
         fontSize: 13,
       ),
-      prefixIcon: Icon(
-        icone,
-        color: const Color(0xFFE57373),
+      prefixIcon: const Icon(
+        Icons.person_outline,
+        color: Color(0xFFE57373),
       ),
       suffixIcon: sufixo,
       filled: true,
-      fillColor: const Color(0xFF121212),
+      fillColor: cores.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: cores.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: cores.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -252,16 +253,29 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
           width: 1.5,
         ),
       ),
+    ).copyWith(
+      prefixIcon: Icon(
+        icone,
+        color: const Color(0xFFE57373),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
+    final fundo = tema.scaffoldBackgroundColor;
+    final cartao = tema.cardColor;
+    final texto = cores.onSurface;
+    final textoSecundario = cores.onSurfaceVariant;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: fundo,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF121212),
-        foregroundColor: Colors.white,
+        backgroundColor: fundo,
+        foregroundColor: texto,
         elevation: 0,
         title: const Text('Criar conta'),
       ),
@@ -283,30 +297,29 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                     color: Color(0xFFB32A2A),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Cadastro BiblioSesi',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: texto,
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Crie sua conta para acessar a biblioteca.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white60,
+                      color: textoSecundario,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 28),
-
                   Container(
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E1E1E),
+                      color: cartao,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: const Color(0xFF822D2D),
@@ -318,15 +331,12 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                         TextField(
                           controller: nomeController,
                           enabled: !carregando,
-                          textCapitalization:
-                              TextCapitalization.words,
+                          textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [
                             AutofillHints.name,
                           ],
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(color: texto),
                           decoration: decoracaoCampo(
                             titulo: 'Nome completo',
                             dica: 'Digite seu nome',
@@ -334,7 +344,6 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           ),
                         ),
                         const SizedBox(height: 18),
-
                         TextField(
                           controller: emailController,
                           enabled: !carregando,
@@ -343,9 +352,7 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           autofillHints: const [
                             AutofillHints.email,
                           ],
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(color: texto),
                           decoration: decoracaoCampo(
                             titulo: 'E-mail educacional',
                             dica: 'seuemail@portalsesisp.org.br',
@@ -353,16 +360,13 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           ),
                         ),
                         const SizedBox(height: 18),
-
                         TextField(
                           controller: rmController,
                           enabled: !carregando,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
                           maxLength: 4,
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(color: texto),
                           decoration: decoracaoCampo(
                             titulo: 'RM',
                             dica: 'Digite os 4 números do RM',
@@ -370,25 +374,22 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           ).copyWith(counterText: ''),
                         ),
                         const SizedBox(height: 18),
-
-                        const Text(
+                        Text(
                           'Tipo de usuário',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: texto,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 10),
-
                         Wrap(
                           spacing: 10,
                           runSpacing: 8,
                           children: [
                             ChoiceChip(
                               label: const Text('Aluno'),
-                              selected:
-                                  funcaoSelecionada == 'ALUNO',
+                              selected: funcaoSelecionada == 'ALUNO',
                               onSelected: carregando
                                   ? null
                                   : (selecionado) {
@@ -398,23 +399,20 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                                         });
                                       }
                                     },
-                              selectedColor:
-                                  const Color(0xFF822D2D),
-                              backgroundColor:
-                                  const Color(0xFF121212),
+                              selectedColor: const Color(0xFF822D2D),
+                              backgroundColor: cores.surface,
                               labelStyle: TextStyle(
                                 color: funcaoSelecionada == 'ALUNO'
                                     ? Colors.white
-                                    : Colors.white70,
+                                    : textoSecundario,
                               ),
-                              side: const BorderSide(
-                                color: Colors.white24,
+                              side: BorderSide(
+                                color: cores.outlineVariant,
                               ),
                             ),
                             ChoiceChip(
                               label: const Text('Administrador'),
-                              selected:
-                                  funcaoSelecionada == 'ADM',
+                              selected: funcaoSelecionada == 'ADM',
                               onSelected: carregando
                                   ? null
                                   : (selecionado) {
@@ -424,23 +422,20 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                                         });
                                       }
                                     },
-                              selectedColor:
-                                  const Color(0xFF822D2D),
-                              backgroundColor:
-                                  const Color(0xFF121212),
+                              selectedColor: const Color(0xFF822D2D),
+                              backgroundColor: cores.surface,
                               labelStyle: TextStyle(
                                 color: funcaoSelecionada == 'ADM'
                                     ? Colors.white
-                                    : Colors.white70,
+                                    : textoSecundario,
                               ),
-                              side: const BorderSide(
-                                color: Colors.white24,
+                              side: BorderSide(
+                                color: cores.outlineVariant,
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 18),
-
                         TextField(
                           controller: senhaController,
                           enabled: !carregando,
@@ -449,9 +444,7 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           autofillHints: const [
                             AutofillHints.newPassword,
                           ],
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(color: texto),
                           decoration: decoracaoCampo(
                             titulo: 'Senha',
                             dica: 'Crie uma senha',
@@ -466,13 +459,12 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                                 mostrarSenha
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                color: Colors.white70,
+                                color: textoSecundario,
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 18),
-
                         TextField(
                           controller: confirmarSenhaController,
                           enabled: !carregando,
@@ -481,9 +473,7 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           onSubmitted: (_) {
                             if (!carregando) cadastrar();
                           },
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(color: texto),
                           decoration: decoracaoCampo(
                             titulo: 'Confirmar senha',
                             dica: 'Digite a senha novamente',
@@ -499,27 +489,23 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                                 mostrarConfirmacao
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                color: Colors.white70,
+                                color: textoSecundario,
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 28),
-
                         SizedBox(
                           height: 52,
                           child: ElevatedButton(
-                            onPressed:
-                                carregando ? null : cadastrar,
+                            onPressed: carregando ? null : cadastrar,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  const Color(0xFF822D2D),
+                              backgroundColor: const Color(0xFF822D2D),
                               disabledBackgroundColor:
                                   const Color(0xFF593030),
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             child: carregando
@@ -541,14 +527,13 @@ class _CadastroUsuarioPageState extends State<CadastroUsuarioPage> {
                           ),
                         ),
                         const SizedBox(height: 20),
-
                         Wrap(
                           alignment: WrapAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               'Já possui uma conta? ',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: textoSecundario,
                                 fontSize: 13,
                               ),
                             ),

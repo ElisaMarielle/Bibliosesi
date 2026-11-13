@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -86,12 +87,8 @@ class _CatalogoPageState extends State<CatalogoPage> {
     await carregarLivros();
   }
 
-  // Reconhece as formas comuns da função de administrador.
   bool get ehAdministrador {
-    final funcao = usuario?['funcao']
-        ?.toString()
-        .trim()
-        .toUpperCase();
+    final funcao = usuario?['funcao']?.toString().trim().toUpperCase();
 
     return funcao == 'ADM' ||
         funcao == 'ADMIN' ||
@@ -103,6 +100,29 @@ class _CatalogoPageState extends State<CatalogoPage> {
         if (token != null && token!.isNotEmpty)
           'Authorization': 'Bearer $token',
       };
+
+  Future<Map<String, dynamic>?> buscarDetalhesLivro(
+    dynamic id,
+  ) async {
+    try {
+      final resposta = await http
+          .get(
+            Uri.parse('$urlBase/livros/buscar/$id'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (resposta.statusCode != 200) return null;
+
+      final dados = jsonDecode(resposta.body);
+
+      if (dados is Map) {
+        return Map<String, dynamic>.from(dados);
+      }
+    } catch (_) {}
+
+    return null;
+  }
 
   Future<void> carregarLivros() async {
     if (mounted) {
@@ -148,6 +168,20 @@ class _CatalogoPageState extends State<CatalogoPage> {
           resultado.add(Map<String, dynamic>.from(item));
         }
       }
+
+      // O endpoint /livros/listar não traz os empréstimos.
+      // Por isso, consultamos os detalhes de cada livro.
+      await Future.wait(
+        resultado.map((livro) async {
+          final detalhes = await buscarDetalhesLivro(livro['id']);
+
+          if (detalhes != null) {
+            livro['emprestimos'] = detalhes['emprestimos'] ?? [];
+          } else {
+            livro['emprestimos'] ??= [];
+          }
+        }),
+      );
 
       if (!mounted) return;
 
@@ -202,6 +236,8 @@ class _CatalogoPageState extends State<CatalogoPage> {
     }).toList();
   }
 
+  // Um empréstimo continua ativo até devolvido == true.
+  // A data de vencimento não libera o livro automaticamente.
   bool estaEmprestado(Map<String, dynamic> livro) {
     final emprestimos = livro['emprestimos'];
 
@@ -209,22 +245,66 @@ class _CatalogoPageState extends State<CatalogoPage> {
       return false;
     }
 
-    final agora = DateTime.now();
-
     return emprestimos.any((item) {
-      if (item is! Map || item['data_devolucao'] == null) {
-        return false;
-      }
-
-      final data = DateTime.tryParse(
-        item['data_devolucao'].toString(),
-      );
-
-      return data != null && data.isAfter(agora);
+      if (item is! Map) return false;
+      return item['devolvido'] != true;
     });
   }
 
-  Future<void> alternarFavorito(Map<String, dynamic> livro) async {
+  Future<bool> usuarioJaTemLivro(int livroId) async {
+    final usuarioId = usuario?['id'];
+
+    if (usuarioId == null || token == null || token!.isEmpty) {
+      throw Exception(
+        'Não foi possível identificar sua sessão.',
+      );
+    }
+
+    final resposta = await http
+        .get(
+          Uri.parse(
+            '$urlBase/emprestimos/listar/usuario/$usuarioId',
+          ),
+          headers: headers,
+        )
+        .timeout(const Duration(seconds: 30));
+
+    if (resposta.statusCode != 200) {
+      throw Exception(
+        'Não foi possível verificar seus empréstimos. '
+        'HTTP ${resposta.statusCode}.',
+      );
+    }
+
+    final dados = jsonDecode(resposta.body);
+
+    if (dados is! List) {
+      throw Exception(
+        'Resposta inválida ao consultar empréstimos.',
+      );
+    }
+
+    return dados.any((item) {
+      if (item is! Map) return false;
+
+      final emprestimo = Map<String, dynamic>.from(item);
+      final livroEmprestado = emprestimo['livro'];
+
+      final idLivroEmprestado =
+          emprestimo['livroId'] ??
+          (livroEmprestado is Map
+              ? livroEmprestado['id']
+              : null);
+
+      return idLivroEmprestado != null &&
+          idLivroEmprestado.toString() == livroId.toString() &&
+          emprestimo['devolvido'] != true;
+    });
+  }
+
+  Future<void> alternarFavorito(
+    Map<String, dynamic> livro,
+  ) async {
     final id = '${livro['id']}';
 
     setState(() {
@@ -236,7 +316,6 @@ class _CatalogoPageState extends State<CatalogoPage> {
     });
 
     final prefs = await SharedPreferences.getInstance();
-
     final idUsuario = usuario?['id'];
 
     final chave = idUsuario != null
@@ -248,7 +327,9 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
   void abrirCadastro() {
     if (!ehAdministrador) {
-      mensagem('Somente administradores podem cadastrar livros.');
+      mensagem(
+        'Somente administradores podem cadastrar livros.',
+      );
       return;
     }
 
@@ -265,42 +346,73 @@ class _CatalogoPageState extends State<CatalogoPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(texto),
-          backgroundColor: const Color(0xFF822D2D),
+          backgroundColor: const Color(0xFF902222),
           behavior: SnackBarBehavior.floating,
         ),
       );
   }
 
-  Future<void> emprestar(Map<String, dynamic> livro) async {
+  Future<void> emprestar(
+    Map<String, dynamic> livro,
+  ) async {
+    if (ehAdministrador) {
+      mensagem('Somente alunos podem realizar empréstimos.');
+      return;
+    }
+
     final idLivro = int.tryParse('${livro['id']}');
     final idUsuario = int.tryParse('${usuario?['id']}');
 
     if (token == null || token!.isEmpty) {
-      mensagem('Sua sessão expirou. Faça login novamente.');
+      mensagem(
+        'Sua sessão expirou. Faça login novamente.',
+      );
       return;
     }
 
     if (idLivro == null || idUsuario == null) {
-      mensagem('Não foi possível identificar o livro ou o usuário.');
+      mensagem(
+        'Não foi possível identificar o livro ou o usuário.',
+      );
       return;
     }
 
+    // Atualiza a situação do livro antes de emprestar.
+    final detalhes = await buscarDetalhesLivro(idLivro);
+
+    if (!mounted) return;
+
+    if (detalhes == null) {
+      mensagem(
+        'Não foi possível verificar a disponibilidade do livro.',
+      );
+      return;
+    }
+
+    livro['emprestimos'] = detalhes['emprestimos'] ?? [];
+
     if (estaEmprestado(livro)) {
+      setState(() {});
       mensagem('Este livro já está emprestado.');
       return;
     }
 
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E1E),
-        title: const Text(
+        backgroundColor: tema.cardColor,
+        title: Text(
           'Confirmar empréstimo',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: cores.onSurface),
         ),
         content: Text(
-          'Deseja emprestar "${livro['titulo']}" por 7 dias?',
-          style: const TextStyle(color: Colors.white70),
+          'Deseja emprestar "${livro['titulo']}"?',
+          style: TextStyle(
+            color: cores.onSurfaceVariant,
+          ),
         ),
         actions: [
           TextButton(
@@ -309,7 +421,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF822D2D),
+              backgroundColor: const Color(0xFF902222),
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
@@ -322,10 +434,38 @@ class _CatalogoPageState extends State<CatalogoPage> {
     if (confirmar != true || !mounted) return;
 
     try {
-      final dataEmprestimo = DateTime.now();
-      final dataDevolucao = dataEmprestimo.add(
-        const Duration(days: 7),
-      );
+      // Verifica novamente se o aluno já possui esse livro.
+      final jaPossui = await usuarioJaTemLivro(idLivro);
+
+      if (!mounted) return;
+
+      if (jaPossui) {
+        mensagem(
+          'Você já possui um empréstimo deste livro.',
+        );
+        return;
+      }
+
+      // Verifica novamente a disponibilidade global.
+      final detalhesAtuais = await buscarDetalhesLivro(idLivro);
+
+      if (!mounted) return;
+
+      if (detalhesAtuais == null) {
+        mensagem(
+          'Não foi possível confirmar a disponibilidade do livro.',
+        );
+        return;
+      }
+
+      livro['emprestimos'] =
+          detalhesAtuais['emprestimos'] ?? [];
+
+      if (estaEmprestado(livro)) {
+        setState(() {});
+        mensagem('Este livro acabou de ser emprestado por outra pessoa.');
+        return;
+      }
 
       final resposta = await http
           .post(
@@ -337,10 +477,6 @@ class _CatalogoPageState extends State<CatalogoPage> {
             body: jsonEncode({
               'usuarioId': idUsuario,
               'livroId': idLivro,
-              'data_emprestimo':
-                  dataEmprestimo.toUtc().toIso8601String(),
-              'data_devolucao':
-                  dataDevolucao.toUtc().toIso8601String(),
             }),
           )
           .timeout(const Duration(seconds: 30));
@@ -380,30 +516,41 @@ class _CatalogoPageState extends State<CatalogoPage> {
     }
   }
 
-  Future<void> excluirLivro(Map<String, dynamic> livro) async {
+  Future<void> excluirLivro(
+    Map<String, dynamic> livro,
+  ) async {
     if (!ehAdministrador) {
-      mensagem('Você não tem permissão para excluir livros.');
+      mensagem(
+        'Você não tem permissão para excluir livros.',
+      );
       return;
     }
 
     final id = livro['id'];
 
     if (id == null) {
-      mensagem('Não foi possível identificar o livro.');
+      mensagem(
+        'Não foi possível identificar o livro.',
+      );
       return;
     }
+
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
 
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E1E),
-        title: const Text(
+        backgroundColor: tema.cardColor,
+        title: Text(
           'Excluir livro',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: cores.onSurface),
         ),
         content: Text(
           'Deseja realmente excluir "${livro['titulo']}"?',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(
+            color: cores.onSurfaceVariant,
+          ),
         ),
         actions: [
           TextButton(
@@ -437,11 +584,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
         );
       }
 
-      // Remove o livro da lista de favoritos, se necessário.
-      final idTexto = '$id';
+      final idFavorito = '$id';
 
-      if (favoritos.contains(idTexto)) {
-        favoritos.remove(idTexto);
+      if (favoritos.contains(idFavorito)) {
+        favoritos.remove(idFavorito);
 
         final prefs = await SharedPreferences.getInstance();
         final idUsuario = usuario?['id'];
@@ -450,12 +596,16 @@ class _CatalogoPageState extends State<CatalogoPage> {
             ? 'livrosFavoritados_$idUsuario'
             : 'livrosFavoritados_visitante';
 
-        await prefs.setStringList(chave, favoritos.toList());
+        await prefs.setStringList(
+          chave,
+          favoritos.toList(),
+        );
       }
 
       if (!mounted) return;
 
       Navigator.pop(context);
+
       mensagem('Livro excluído com sucesso.');
 
       await carregarLivros();
@@ -466,10 +616,81 @@ class _CatalogoPageState extends State<CatalogoPage> {
     }
   }
 
+  Future<List<Map<String, dynamic>>> carregarComentarios(
+    dynamic livroId,
+  ) async {
+    final resposta = await http
+        .get(
+          Uri.parse('$urlBase/feedbacks/listar?livroId=$livroId'),
+          headers: headers,
+        )
+        .timeout(const Duration(seconds: 30));
+
+    if (resposta.statusCode != 200) {
+      throw Exception('Não foi possível carregar os comentários.');
+    }
+
+    final dados = jsonDecode(resposta.body);
+
+    if (dados is! List) {
+      throw Exception('Resposta inválida ao carregar comentários.');
+    }
+
+    return dados
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<void> cadastrarComentario({
+    required dynamic livroId,
+    required String comentario,
+    required int nota,
+  }) async {
+    final usuarioId = usuario?['id'];
+
+    if (usuarioId == null || token == null || token!.isEmpty) {
+      throw Exception('Faça login para comentar.');
+    }
+
+    final resposta = await http
+        .post(
+          Uri.parse('$urlBase/feedbacks/cadastrar'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'usuarioId': int.parse(usuarioId.toString()),
+            'livroId': int.parse(livroId.toString()),
+            'comentario': comentario.trim(),
+            'nota': nota,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+
+    if (resposta.statusCode < 200 ||
+        resposta.statusCode >= 300) {
+      String erro = 'Não foi possível enviar seu comentário.';
+
+      try {
+        final dados = jsonDecode(resposta.body);
+        if (dados is Map && dados['mensagem'] != null) {
+          erro = dados['mensagem'].toString();
+        }
+      } catch (_) {}
+
+      throw Exception(erro);
+    }
+  }
+
   Widget construirCapa(
     Map<String, dynamic> livro, {
     double altura = 190,
   }) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
     final imagem = '${livro['imagem'] ?? ''}'.trim();
 
     return ClipRRect(
@@ -477,41 +698,49 @@ class _CatalogoPageState extends State<CatalogoPage> {
       child: Container(
         height: altura,
         width: double.infinity,
-        color: const Color(0xFF292929),
+        color: tema.colorScheme.surfaceContainerHighest,
         child: imagem.isEmpty
-            ? const Icon(
+            ? Icon(
                 Icons.menu_book_rounded,
                 size: 60,
-                color: Colors.white38,
+                color: cores.onSurfaceVariant,
               )
             : Image.network(
                 imagem,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      size: 50,
-                      color: Colors.white38,
-                    ),
-                  );
-                },
+                errorBuilder: (_, _, _) => Center(
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    size: 50,
+                    color: cores.onSurfaceVariant,
+                  ),
+                ),
               ),
       ),
     );
   }
 
   void abrirDetalhes(Map<String, dynamic> livro) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
+    final idLivro = livro['id'];
+
+    final comentarioController = TextEditingController();
+    int notaSelecionada = 5;
+    bool enviandoComentario = false;
+
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, atualizarModal) {
             final emprestado = estaEmprestado(livro);
-            final favoritado = favoritos.contains('${livro['id']}');
+            final favoritado =
+                favoritos.contains('${livro['id']}');
 
             return Dialog(
-              backgroundColor: const Color(0xFF1E1E1E),
+              backgroundColor: tema.cardColor,
               insetPadding: const EdgeInsets.all(16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -525,13 +754,17 @@ class _CatalogoPageState extends State<CatalogoPage> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: IconButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        icon: const Icon(
+                        onPressed: () {
+                          comentarioController.dispose();
+                          Navigator.pop(dialogContext);
+                        },
+                        icon: Icon(
                           Icons.close,
-                          color: Colors.white70,
+                          color: cores.onSurfaceVariant,
                         ),
                       ),
                     ),
+
                     Center(
                       child: SizedBox(
                         width: 170,
@@ -541,30 +774,38 @@ class _CatalogoPageState extends State<CatalogoPage> {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 20),
+
                     Text(
                       '${livro['titulo'] ?? 'Sem título'}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: cores.onSurface,
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     const SizedBox(height: 12),
+
                     Text(
                       '${livro['descricao'] ?? 'Sem descrição disponível.'}',
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: cores.onSurfaceVariant,
                         height: 1.5,
                       ),
                     ),
+
                     const SizedBox(height: 16),
+
                     detalheTexto('Autor', livro['autor']),
                     detalheTexto('Publicação', livro['publicacao']),
                     detalheTexto('Editora', livro['editora']),
                     detalheTexto('Gênero', livro['genero']),
+
                     const SizedBox(height: 12),
+
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -578,13 +819,15 @@ class _CatalogoPageState extends State<CatalogoPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: emprestado
-                              ? Colors.orangeAccent
-                              : Colors.greenAccent,
+                              ? Colors.orange
+                              : Colors.green,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 18),
+
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 10,
@@ -601,25 +844,30 @@ class _CatalogoPageState extends State<CatalogoPage> {
                                 : Icons.favorite_border,
                             color: favoritado
                                 ? Colors.pinkAccent
-                                : Colors.white70,
+                                : cores.onSurfaceVariant,
                           ),
                           label: Text(
                             favoritado ? 'Favoritado' : 'Favoritar',
                           ),
                         ),
-                        ElevatedButton.icon(
-                          onPressed: emprestado
-                              ? null
-                              : () => emprestar(livro),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF822D2D),
-                            foregroundColor: Colors.white,
+
+                        if (!ehAdministrador)
+                          ElevatedButton.icon(
+                            onPressed: emprestado
+                                ? null
+                                : () => emprestar(livro),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF902222),
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(
+                              Icons.bookmark_add_outlined,
+                            ),
+                            label: Text(
+                              emprestado ? 'Indisponível' : 'Emprestar',
+                            ),
                           ),
-                          icon: const Icon(Icons.bookmark_add_outlined),
-                          label: Text(
-                            emprestado ? 'Indisponível' : 'Emprestar',
-                          ),
-                        ),
+
                         if (ehAdministrador)
                           OutlinedButton.icon(
                             onPressed: () => excluirLivro(livro),
@@ -630,6 +878,265 @@ class _CatalogoPageState extends State<CatalogoPage> {
                             label: const Text('Excluir'),
                           ),
                       ],
+                    ),
+
+                    const SizedBox(height: 24),
+                    Divider(color: cores.outlineVariant),
+                    const SizedBox(height: 12),
+
+                    Text(
+                      'Comentários e avaliações',
+                      style: TextStyle(
+                        color: cores.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: carregarComentarios(idLivro),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.all(18),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF902222),
+                              ),
+                            ),
+                          );
+                        }
+
+                        if (snapshot.hasError) {
+                          return Text(
+                            'Não foi possível carregar os comentários.',
+                            style: TextStyle(
+                              color: cores.onSurfaceVariant,
+                            ),
+                          );
+                        }
+
+                        final comentarios = snapshot.data ?? [];
+
+                        if (comentarios.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                            ),
+                            child: Text(
+                              'Este livro ainda não possui comentários.',
+                              style: TextStyle(
+                                color: cores.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        }
+
+                        return Column(
+                          children: comentarios.map((item) {
+                            final pessoa = item['usuario'];
+                            final nome = pessoa is Map
+                                ? pessoa['nome']?.toString() ?? 'Aluno'
+                                : 'Aluno';
+
+                            final texto =
+                                item['comentario']?.toString() ?? '';
+
+                            final nota =
+                                int.tryParse('${item['nota']}') ?? 0;
+
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cores.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    nome,
+                                    style: TextStyle(
+                                      color: cores.onSurface,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    children: List.generate(
+                                      5,
+                                      (index) => Icon(
+                                        index < nota
+                                            ? Icons.star
+                                            : Icons.star_border,
+                                        color: Colors.amber,
+                                        size: 19,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  Text(
+                                    texto,
+                                    style: TextStyle(
+                                      color: cores.onSurfaceVariant,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    Text(
+                      'Deixe sua avaliação',
+                      style: TextStyle(
+                        color: cores.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Row(
+                      children: [
+                        Text(
+                          'Nota:',
+                          style: TextStyle(
+                            color: cores.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ...List.generate(
+                          5,
+                          (index) => IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              atualizarModal(() {
+                                notaSelecionada = index + 1;
+                              });
+                            },
+                            icon: Icon(
+                              index < notaSelecionada
+                                  ? Icons.star
+                                  : Icons.star_border,
+                              color: Colors.amber,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    TextField(
+                      controller: comentarioController,
+                      maxLines: 3,
+                      maxLength: 500,
+                      style: TextStyle(color: cores.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'Escreva seu comentário...',
+                        hintStyle: TextStyle(
+                          color: cores.onSurfaceVariant,
+                        ),
+                        filled: true,
+                        fillColor: cores.surfaceContainerHighest,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    ElevatedButton.icon(
+                      onPressed: enviandoComentario
+                          ? null
+                          : () async {
+                              final texto =
+                                  comentarioController.text.trim();
+
+                              if (texto.isEmpty) {
+                                mensagem(
+                                  'Digite um comentário antes de enviar.',
+                                );
+                                return;
+                              }
+
+                              atualizarModal(() {
+                                enviandoComentario = true;
+                              });
+
+                              try {
+                                await cadastrarComentario(
+                                  livroId: idLivro,
+                                  comentario: texto,
+                                  nota: notaSelecionada,
+                                );
+
+                                comentarioController.clear();
+
+                                if (!mounted) return;
+
+                                atualizarModal(() {
+                                  enviandoComentario = false;
+                                });
+
+                                mensagem(
+                                  'Comentário enviado com sucesso!',
+                                );
+
+                                // Fecha e abre novamente os detalhes
+                                // para atualizar a lista de comentários.
+                                // ignore: use_build_context_synchronously
+                                Navigator.pop(dialogContext);
+
+                                abrirDetalhes(livro);
+                              } catch (e) {
+                                atualizarModal(() {
+                                  enviandoComentario = false;
+                                });
+
+                                mensagem(
+                                  e.toString().replaceFirst(
+                                        'Exception: ',
+                                        '',
+                                      ),
+                                );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF902222),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 13,
+                        ),
+                      ),
+                      icon: enviandoComentario
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.send),
+                      label: Text(
+                        enviandoComentario
+                            ? 'Enviando...'
+                            : 'Enviar comentário',
+                      ),
                     ),
                   ],
                 ),
@@ -642,6 +1149,8 @@ class _CatalogoPageState extends State<CatalogoPage> {
   }
 
   Widget detalheTexto(String titulo, dynamic valor) {
+    final cores = Theme.of(context).colorScheme;
+
     final texto = valor?.toString().trim() ?? '';
 
     if (texto.isEmpty || texto == 'null') {
@@ -652,20 +1161,24 @@ class _CatalogoPageState extends State<CatalogoPage> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         '$titulo: $texto',
-        style: const TextStyle(color: Colors.white70),
+        style: TextStyle(
+          color: cores.onSurfaceVariant,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
     final lista = livrosFiltrados;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: tema.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF822D2D),
-        foregroundColor: Colors.white,
+        backgroundColor: tema.appBarTheme.backgroundColor,
+        foregroundColor: tema.appBarTheme.foregroundColor,
         title: const Text('Catálogo'),
         actions: [
           IconButton(
@@ -675,15 +1188,17 @@ class _CatalogoPageState extends State<CatalogoPage> {
           ),
         ],
       ),
+
       floatingActionButton: ehAdministrador
           ? FloatingActionButton.extended(
               onPressed: abrirCadastro,
-              backgroundColor: const Color(0xFF822D2D),
+              backgroundColor: const Color(0xFF902222),
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('Adicionar livro'),
             )
           : null,
+
       body: SafeArea(
         child: Column(
           children: [
@@ -696,10 +1211,12 @@ class _CatalogoPageState extends State<CatalogoPage> {
                     termoPesquisa = valor;
                   });
                 },
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: cores.onSurface),
                 decoration: InputDecoration(
                   hintText: 'Pesquise título, autor, ano...',
-                  hintStyle: const TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(
+                    color: cores.onSurfaceVariant,
+                  ),
                   prefixIcon: const Icon(
                     Icons.search,
                     color: Color(0xFFE57373),
@@ -713,13 +1230,13 @@ class _CatalogoPageState extends State<CatalogoPage> {
                               termoPesquisa = '';
                             });
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close,
-                            color: Colors.white70,
+                            color: cores.onSurfaceVariant,
                           ),
                         ),
                   filled: true,
-                  fillColor: const Color(0xFF1E1E1E),
+                  fillColor: tema.cardColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -727,6 +1244,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
                 ),
               ),
             ),
+
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(
@@ -739,12 +1257,13 @@ class _CatalogoPageState extends State<CatalogoPage> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: filtroSelecionado,
-                      dropdownColor: const Color(0xFF1E1E1E),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: tema.cardColor,
+                      style: TextStyle(color: cores.onSurface),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: const Color(0xFF1E1E1E),
-                        contentPadding: const EdgeInsets.symmetric(
+                        fillColor: tema.cardColor,
+                        contentPadding:
+                            const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 8,
                         ),
@@ -780,6 +1299,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
                 ],
               ),
             ),
+
             Expanded(
               child: Builder(
                 builder: (context) {
@@ -798,17 +1318,17 @@ class _CatalogoPageState extends State<CatalogoPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.cloud_off_outlined,
                               size: 54,
-                              color: Colors.white38,
+                              color: cores.onSurfaceVariant,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               erroCarregamento!,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white70,
+                              style: TextStyle(
+                                color: cores.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 18),
@@ -830,10 +1350,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.menu_book_outlined,
                               size: 60,
-                              color: Colors.white38,
+                              color: cores.onSurfaceVariant,
                             ),
                             const SizedBox(height: 12),
                             Text(
@@ -841,8 +1361,8 @@ class _CatalogoPageState extends State<CatalogoPage> {
                                   ? 'Nenhum livro cadastrado.'
                                   : 'Nenhum livro encontrado.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white70,
+                              style: TextStyle(
+                                color: cores.onSurfaceVariant,
                                 fontSize: 16,
                               ),
                             ),
@@ -864,9 +1384,14 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
                   return RefreshIndicator(
                     onRefresh: carregarLivros,
-                    color: const Color(0xFF822D2D),
+                    color: const Color(0xFF902222),
                     child: GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
+                      padding: const EdgeInsets.fromLTRB(
+                        14,
+                        4,
+                        14,
+                        90,
+                      ),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 230,
@@ -877,8 +1402,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
                       itemCount: lista.length,
                       itemBuilder: (context, index) {
                         final livro = lista[index];
+
                         final favoritado =
                             favoritos.contains('${livro['id']}');
+
                         final emprestado = estaEmprestado(livro);
 
                         return InkWell(
@@ -887,10 +1414,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1E1E1E),
+                              color: tema.cardColor,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: Colors.white10,
+                                color: cores.outlineVariant,
                               ),
                             ),
                             child: Column(
@@ -928,36 +1455,42 @@ class _CatalogoPageState extends State<CatalogoPage> {
                                     ],
                                   ),
                                 ),
+
                                 const SizedBox(height: 10),
+
                                 Text(
                                   '${livro['titulo'] ?? 'Sem título'}',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: cores.onSurface,
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+
                                 const SizedBox(height: 4),
+
                                 Text(
                                   '${livro['autor'] ?? 'Autor não informado'}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white60,
+                                  style: TextStyle(
+                                    color: cores.onSurfaceVariant,
                                     fontSize: 12,
                                   ),
                                 ),
+
                                 const SizedBox(height: 8),
+
                                 Row(
                                   children: [
                                     Icon(
                                       Icons.circle,
                                       size: 9,
                                       color: emprestado
-                                          ? Colors.orangeAccent
-                                          : Colors.greenAccent,
+                                          ? Colors.orange
+                                          : Colors.green,
                                     ),
                                     const SizedBox(width: 5),
                                     Expanded(
@@ -968,14 +1501,14 @@ class _CatalogoPageState extends State<CatalogoPage> {
                                         style: TextStyle(
                                           fontSize: 11,
                                           color: emprestado
-                                              ? Colors.orangeAccent
-                                              : Colors.greenAccent,
+                                              ? Colors.orange
+                                              : Colors.green,
                                         ),
                                       ),
                                     ),
-                                    const Icon(
+                                    Icon(
                                       Icons.open_in_new,
-                                      color: Colors.white38,
+                                      color: cores.onSurfaceVariant,
                                       size: 16,
                                     ),
                                   ],

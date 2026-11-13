@@ -1,4 +1,5 @@
 name: bibliosesi_mobile
+765r=e3w-0qa98name: bibliosesi_mobile
 description: "Aplicativo mobile da Biblioteca Virtual BiblioSesi"
 publish_to: 'none'
 
@@ -15,6 +16,7 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

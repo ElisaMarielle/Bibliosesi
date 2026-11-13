@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -50,7 +51,6 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      // 1. Realiza o login no backend.
       final respostaLogin = await http
           .post(
             Uri.parse('$urlBase/auth/login'),
@@ -85,7 +85,6 @@ class _LoginPageState extends State<LoginPage> {
         throw Exception('O servidor não retornou o token de acesso.');
       }
 
-      // 2. Decodifica o payload do JWT para obter os dados do usuário.
       final partesToken = token.split('.');
 
       if (partesToken.length != 3) {
@@ -105,7 +104,6 @@ class _LoginPageState extends State<LoginPage> {
         throw Exception('Não foi possível identificar o usuário.');
       }
 
-      // 3. Busca os dados completos do usuário no backend.
       final respostaUsuario = await http
           .get(
             Uri.parse('$urlBase/usuarios/buscar/$idUsuario'),
@@ -126,7 +124,6 @@ class _LoginPageState extends State<LoginPage> {
 
       final respostaDecodificada = jsonDecode(respostaUsuario.body);
 
-      // Aceita um objeto direto ou o usuário dentro de "usuario".
       dynamic usuarioRecebido = respostaDecodificada;
 
       if (usuarioRecebido is Map<String, dynamic> &&
@@ -140,8 +137,6 @@ class _LoginPageState extends State<LoginPage> {
 
       final usuario = Map<String, dynamic>.from(usuarioRecebido);
 
-      // 4. Mantém a função do backend.
-      // Se estiver ausente, tenta usar a função presente no token.
       final funcaoUsuario = usuario['funcao']?.toString().trim();
 
       final funcaoToken = (
@@ -157,7 +152,6 @@ class _LoginPageState extends State<LoginPage> {
         usuario['funcao'] = funcaoUsuario.toUpperCase();
       }
 
-      // Salva a sessão para que as outras telas recuperem os dados.
       final preferencias = await SharedPreferences.getInstance();
 
       await preferencias.setString('token', token);
@@ -168,7 +162,6 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      // 5. Abre a tela inicial.
       Navigator.pushNamedAndRemoveUntil(
         context,
         '/home',
@@ -217,8 +210,18 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+
+    final fundo = tema.scaffoldBackgroundColor;
+    final cartao = tema.cardColor;
+    final texto = cores.onSurface;
+    final textoSecundario = cores.onSurfaceVariant;
+    final borda = cores.outlineVariant;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: fundo,
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -226,58 +229,72 @@ class _LoginPageState extends State<LoginPage> {
               horizontal: 24,
               vertical: 32,
             ),
+
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
+
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+
                 children: [
                   const Icon(
                     Icons.menu_book_rounded,
                     size: 76,
                     color: Color(0xFFB32A2A),
                   ),
+
                   const SizedBox(height: 18),
-                  const Text(
+
+                  Text(
                     'Login Bibliosesi',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: texto,
                       fontSize: 30,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 10),
-                  const Text(
+
+                  Text(
                     'Entre com sua conta educacional',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: textoSecundario,
                       fontSize: 15,
                     ),
                   ),
+
                   const SizedBox(height: 36),
+
                   Container(
                     padding: const EdgeInsets.all(24),
+
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E1E1E),
+                      color: cartao,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: const Color(0xFF822D2D),
                         width: 1,
                       ),
                     ),
+
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+
                       children: [
-                        const Text(
+                        Text(
                           'E-mail Educacional:',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: texto,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+
                         const SizedBox(height: 10),
+
                         TextField(
                           controller: emailController,
                           enabled: !carregando,
@@ -287,29 +304,34 @@ class _LoginPageState extends State<LoginPage> {
                             AutofillHints.username,
                             AutofillHints.email,
                           ],
-                          style: const TextStyle(color: Colors.white),
+
+                          style: TextStyle(color: texto),
+
                           decoration: InputDecoration(
                             hintText: 'Digite seu e-mail educacional',
-                            hintStyle: const TextStyle(
-                              color: Colors.white54,
+                            hintStyle: TextStyle(
+                              color: textoSecundario,
                               fontSize: 13,
                             ),
+
                             prefixIcon: const Icon(
                               Icons.email_outlined,
                               color: Color(0xFFB32A2A),
                             ),
+
                             filled: true,
-                            fillColor: const Color(0xFF121212),
+                            fillColor: cores.surface,
+
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
                             ),
+
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                color: Colors.white12,
-                              ),
+                              borderSide: BorderSide(color: borda),
                             ),
+
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: const BorderSide(
@@ -319,16 +341,20 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
+
                         const SizedBox(height: 24),
-                        const Text(
+
+                        Text(
                           'Senha:',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: texto,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+
                         const SizedBox(height: 10),
+
                         TextField(
                           controller: senhaController,
                           enabled: !carregando,
@@ -337,45 +363,53 @@ class _LoginPageState extends State<LoginPage> {
                           autofillHints: const [
                             AutofillHints.password,
                           ],
+
                           onSubmitted: (_) {
                             if (!carregando) entrar();
                           },
-                          style: const TextStyle(color: Colors.white),
+
+                          style: TextStyle(color: texto),
+
                           decoration: InputDecoration(
                             hintText: 'Digite sua senha',
-                            hintStyle: const TextStyle(
-                              color: Colors.white54,
+                            hintStyle: TextStyle(
+                              color: textoSecundario,
                               fontSize: 13,
                             ),
+
                             prefixIcon: const Icon(
                               Icons.lock_outline,
                               color: Color(0xFFB32A2A),
                             ),
+
                             suffixIcon: IconButton(
                               onPressed: () {
                                 setState(() {
                                   mostrarSenha = !mostrarSenha;
                                 });
                               },
+
                               icon: Icon(
                                 mostrarSenha
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                color: Colors.white70,
+                                color: textoSecundario,
                               ),
                             ),
+
                             filled: true,
-                            fillColor: const Color(0xFF121212),
+                            fillColor: cores.surface,
+
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
                             ),
+
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                color: Colors.white12,
-                              ),
+                              borderSide: BorderSide(color: borda),
                             ),
+
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: const BorderSide(
@@ -385,24 +419,31 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
+
                         const SizedBox(height: 28),
+
                         SizedBox(
                           height: 52,
+
                           child: ElevatedButton(
                             onPressed: carregando ? null : entrar,
+
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF822D2D),
                               foregroundColor: Colors.white,
                               disabledBackgroundColor:
                                   const Color(0xFF593030),
+
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
+
                             child: carregando
                                 ? const SizedBox(
                                     height: 24,
                                     width: 24,
+
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
                                       color: Colors.white,
@@ -417,20 +458,25 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                           ),
                         ),
+
                         const SizedBox(height: 24),
+
                         Center(
                           child: Wrap(
                             alignment: WrapAlignment.center,
+
                             children: [
-                              const Text(
+                              Text(
                                 'Não é cadastrado? Faça o ',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: textoSecundario,
                                   fontSize: 13,
                                 ),
                               ),
+
                               GestureDetector(
                                 onTap: carregando ? null : abrirCadastro,
+
                                 child: const Text(
                                   'cadastro',
                                   style: TextStyle(
@@ -447,12 +493,14 @@ class _LoginPageState extends State<LoginPage> {
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 24),
-                  const Text(
+
+                  Text(
                     'BiblioSesi • Biblioteca digital',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white38,
+                      color: textoSecundario.withValues(alpha: 0.65),
                       fontSize: 12,
                     ),
                   ),
