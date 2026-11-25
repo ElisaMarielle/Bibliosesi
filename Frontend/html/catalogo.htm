@@ -92,74 +92,78 @@
 
             <!-- LIVROS DO CATÁLOGO -->
             <div class="catalogo-livros"></div>
-            <!-- MODAL DE DETALHES -->
-            <div class="livroDetalhes">
-                <div class="modal-livros">
-                    <div class="header">
-                        <div class="image">
-                            <img src="" alt="Capa do livro" id="capa">
-                        </div>
-                        <div class="details">
-                            <h2 id="tituloDetalhes"></h2>
-                            <p id="descricaoDetalhes"></p>
-                            <p id="autorDetalhes" class="text"></p>
-                            <p id="data_lancamento" class="text"></p>
-                        </div>
-                    </div>
+        </div>
+    </main>
 
-                    <div class="generos">
-                        <p id="generoDetalhes"></p>
-                    </div>
-                    <span id="statusDetalhes"></span>
-
-                    <div class="acoes">
-                        <button id="bt-fav">
-                            <i class="fa-solid fa-heart"></i>
-                        </button>
-                        <button id="bt-emp">
-                            Emprestar
-                        </button>
-                        <button id="bt-excluir" style="display: none;">
-                            <i class="fa-solid fa-trash"></i>
-                            Excluir livro
-                        </button>
-                    </div>
-
-                    <section class="feedbacks-livro" aria-labelledby="titulo-feedbacks">
-                        <div class="feedbacks-cabecalho">
-                            <h3 id="titulo-feedbacks">Avaliações e comentários</h3>
-                            <span id="contagem-feedbacks">Carregando...</span>
-                        </div>
-                        <div id="lista-feedbacks" class="lista-feedbacks" aria-live="polite">
-                            <p class="feedbacks-vazio">Carregando comentários...</p>
-                        </div>
-                    </section>
+    <!-- MODAIS: ficam FORA do <main> de propósito. O main recebe filter (blur) quando o menu abre,
+         e filter em um elemento pai desloca elementos position: fixed que estiverem dentro dele. -->
+    <!-- MODAL DE DETALHES -->
+    <div class="livroDetalhes">
+        <div class="modal-livros">
+            <div class="header">
+                <div class="image">
+                    <img src="" alt="Capa do livro" id="capa">
+                </div>
+                <div class="details">
+                    <h2 id="tituloDetalhes"></h2>
+                    <p id="descricaoDetalhes"></p>
+                    <p id="autorDetalhes" class="text"></p>
+                    <p id="data_lancamento" class="text"></p>
                 </div>
             </div>
 
-            <!-- MODAL DE CADASTRO -->
-            <div class="modal-cadastro">
-                <form action="" id="formLivro" class="formLivro">
-                    <h2>Cadastre um livro!</h2>
-                    <input type="text" id="tituloCadastro" placeholder="Título" required>
-                    <input type="text" id="descricaoCadastro" placeholder="Sinopse" required>
-                    <input type="text" id="autorCadastro" placeholder="Autor" required>
-                    <input type="text" id="publicacaoCadastro" placeholder="Data de publicação" required>
-                    <input type="text" id="generoCadastro" placeholder="Gêneros (separados por vírgula)" required>
-                    <input type="text" id="editoraCadastro" placeholder="Editora do livro" required>
-                    <input type="url" id="imagemCadastro" placeholder="Foto da capa" required>
-                    <div class="form-buttons">
-                        <button type="submit">
-                            Cadastrar
-                        </button>
-                        <button type="button" onclick="cancelar()">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
+            <div class="generos">
+                <p id="generoDetalhes"></p>
             </div>
+            <span id="statusDetalhes"></span>
+
+            <div class="acoes">
+                <button id="bt-fav">
+                    <i class="fa-solid fa-heart"></i>
+                </button>
+                <button id="bt-emp">
+                    Emprestar
+                </button>
+                <button id="bt-excluir" style="display: none;">
+                    <i class="fa-solid fa-trash"></i>
+                    Excluir livro
+                </button>
+            </div>
+
+            <section class="feedbacks-livro" aria-labelledby="titulo-feedbacks">
+                <div class="feedbacks-cabecalho">
+                    <h3 id="titulo-feedbacks">Avaliações e comentários</h3>
+                    <span id="contagem-feedbacks">Carregando...</span>
+                </div>
+                <div id="lista-feedbacks" class="lista-feedbacks" aria-live="polite">
+                    <p class="feedbacks-vazio">Carregando comentários...</p>
+                </div>
+            </section>
         </div>
-    </main>
+    </div>
+
+    <!-- MODAL DE CADASTRO -->
+    <div class="modal-cadastro">
+        <form action="" id="formLivro" class="formLivro">
+            <h2>Cadastre um livro!</h2>
+            <input type="text" id="tituloCadastro" placeholder="Título" required>
+            <input type="text" id="descricaoCadastro" placeholder="Sinopse" required>
+            <input type="text" id="autorCadastro" placeholder="Autor" required>
+            <input type="text" id="publicacaoCadastro" placeholder="Data de publicação" required>
+            <input type="text" id="generoCadastro" placeholder="Gêneros (separados por vírgula)" required>
+            <input type="text" id="editoraCadastro" placeholder="Editora do livro" required>
+            <input type="url" id="imagemCadastro" placeholder="Foto da capa" required>
+            <div class="form-buttons">
+                <button type="submit">
+                    Cadastrar
+                </button>
+                <button type="button" onclick="cancelar()">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+
     <script src="../script.js"></script>
     <script src="../catalogo.js"></script>
 </body>

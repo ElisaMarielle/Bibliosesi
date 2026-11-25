@@ -265,26 +265,8 @@ function criarCardLivro(item) {
     livro.className = "livro";
     livro.dataset.id = item.id;
 
-    const detalhes = document.createElement("div");
-    detalhes.className = "livros-detalhes";
-    
-    const sinopse = document.createElement("p");
-    sinopse.className = "sinopse";
-    sinopse.textContent = item.descricao || "";
-
-    const status = document.createElement("p");
-    status.className = "status";
-    
     const titulo = document.createElement("h2");
     titulo.textContent = item.titulo;
-
-    if (estaEmprestado(item)) {
-        status.classList.add("emprestado");
-        status.textContent = "Emprestado";
-    } else {
-        status.classList.add("livre");
-        status.textContent = "Livre";
-    }
 
     const imagemDiv = document.createElement("div");
     imagemDiv.className = "livros-imagem";
@@ -293,11 +275,34 @@ function criarCardLivro(item) {
     imagem.src = item.imagem;
     imagem.alt = "Capa de " + item.titulo;
 
-    imagemDiv.appendChild(imagem);
+    // Bolinha de status no canto inferior esquerdo da capa
+    const bolinha = document.createElement("span");
+    bolinha.className = "status-bolinha";
 
-    // detalhes.append(titulo, sinopse, status);
+    if (estaEmprestado(item)) {
+        bolinha.classList.add("emprestado");
+        bolinha.title = "Emprestado";
+    } else {
+        bolinha.classList.add("livre");
+        bolinha.title = "Livre";
+    }
 
-    livro.append(imagemDiv, titulo, status);
+    // Camada que aparece quando o mouse passa por cima da capa
+    const camada = document.createElement("div");
+    camada.className = "capa-camada";
+
+    const sinopse = document.createElement("p");
+    sinopse.className = "capa-sinopse";
+    sinopse.textContent = item.descricao || "";
+
+    const dica = document.createElement("p");
+    dica.className = "capa-dica";
+    dica.textContent = "Clique para ver detalhes";
+
+    camada.append(sinopse, dica);
+    imagemDiv.append(imagem, bolinha, camada);
+
+    livro.append(imagemDiv, titulo);
 
     livro.addEventListener("click", () => {
         abrirDetalhes(item);
@@ -440,8 +445,19 @@ async function carregarFeedbacks(livroId) {
             const avatar = document.createElement("img");
             avatar.className = "feedback-avatar";
             avatar.alt = "";
-            avatar.src = feedback.usuario?.fotoPerfil || "../img/profile_placeholder.png";
-            avatar.onerror = () => { avatar.onerror = null; avatar.src = "../img/profile_placeholder.png"; };
+
+            const idUsuario = feedback.usuario?.id;
+
+            const fotoSalva = idUsuario
+                ? localStorage.getItem(`fotoPerfil_${idUsuario}`)
+                : null;
+
+            avatar.src = fotoSalva || "../img/profile_placeholder.png";
+
+            avatar.onerror = () => {
+                avatar.onerror = null;
+                avatar.src = "../img/profile_placeholder.png";
+            };
 
             const conteudo = document.createElement("div");
             conteudo.className = "feedback-conteudo";

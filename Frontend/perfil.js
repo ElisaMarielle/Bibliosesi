@@ -57,7 +57,12 @@ async function carregarPerfil() {
     document.querySelector("#nome").textContent = usuario.nome || "";
     document.querySelector("#rm").textContent = usuario.rm ? `RM: ${usuario.rm}` : "";
     document.querySelector("#email").textContent = usuario.email || "";
-    if (usuario.fotoPerfil) document.querySelector("#foto-perfil").src = usuario.fotoPerfil;
+    const fotoSalva = localStorage.getItem(`fotoPerfil_${usuario.id}`);
+    if (fotoSalva) {
+        document.querySelector("#foto-perfil").src = fotoSalva;
+    } else {
+        document.querySelector("#foto-perfil").src = "../img/profile_placeholder.png";
+    }
     if (usuario.funcao === "ADM") document.querySelector("#link-administracao").style.display = "flex";
 
     let favoritos = [];

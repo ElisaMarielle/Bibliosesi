@@ -86,6 +86,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="paginacao" id="paginacao-emprestimos"></div>
         </section>
         <section class="admin-section">
             <div class="admin-section-title">
@@ -110,10 +111,30 @@
                     </tbody>
                 </table>
             </div>
+            <div class="paginacao" id="paginacao-usuarios"></div>
         </section>
     </main>
+
+    <div class="modal-admin" id="modal-usuario" hidden>
+        <div class="modal-admin-caixa">
+            <h3>Editar usuário</h3>
+            <label>Nome<input id="edit-nome" type="text"></label>
+            <label>E-mail<input id="edit-email" type="email"></label>
+            <label>RM<input id="edit-rm" type="text" inputmode="numeric" maxlength="4"></label>
+            <label>Perfil
+                <select id="edit-funcao">
+                    <option value="ALUNO">Aluno</option>
+                    <option value="ADM">Administrador</option>
+                </select>
+            </label>
+            <div class="modal-admin-acoes">
+                <button type="button" class="secundario" id="edit-cancelar">Cancelar</button>
+                <button type="button" id="edit-salvar">Salvar</button>
+            </div>
+        </div>
+    </div>
     <script src="../script.js"></script>
-    <script src="../admin.js"></script>
+    <script src="../adm.js"></script>
 </body>
 
 </html>

@@ -185,7 +185,6 @@ select option:hover {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
     flex: 0 0 200px;
 }
 
@@ -194,8 +193,8 @@ select option:hover {
 }
 
 .livro h2 {
-    color: #000000;
-    font-family: sora;
+    color: var(--accent);
+    font-family: dm sans;
     font-size: 20px;
     margin: 8px 0;
 }
@@ -206,17 +205,15 @@ select option:hover {
 }
 
 /*----------------------*/
-.status {
-    font-weight: 700;
-    margin-top: 20px;
-}
-
 .livre {
     color: #91c691;
 }
 
 /*----------------------*/
 .livros-imagem {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
     width: 100%;
     border-radius: 8px;
     transition: box-shadow 300ms, transform 300ms;
@@ -235,6 +232,64 @@ select option:hover {
     border-radius: 8px;
 }
 
+/* Bolinha de status (verde = livre, vermelha = emprestado) */
+.status-bolinha {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: 0 0 5px #fafffc;
+}
+
+.status-bolinha.livre {
+    background-color: #2dc353;
+}
+
+.status-bolinha.emprestado {
+    background-color: #d64545;
+}
+
+/* Camada que escurece e desfoca a capa (e a bolinha) ao passar o mouse */
+.capa-camada {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px;
+    background-color: #000000a6;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    color: var(--white);
+    opacity: 0;
+    transition: opacity 300ms;
+}
+
+.livros-imagem:hover .capa-camada {
+    opacity: 1;
+}
+
+.capa-sinopse {
+    font-family: var(--dm-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 10;
+    -webkit-box-orient: vertical;
+}
+
+.capa-dica {
+    font-family: var(--inter);
+    font-size: 11px;
+    text-align: center;
+    opacity: 0.85;
+}
+
 /*=========================================================*/
 
 
@@ -242,6 +297,8 @@ select option:hover {
 /* =============== MODAL - CADASTRO ===============*/
 .modal-cadastro,
 .livroDetalhes {
+    font-family: var(--dm-sans);
+    z-index: 90;
     display: none;
     justify-content: center;
     align-items: center;
