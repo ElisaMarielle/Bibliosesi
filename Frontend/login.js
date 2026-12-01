@@ -25,7 +25,7 @@ document.getElementById("bt-cadastrar").addEventListener("click", (event) => {
         email: emailValue,
         senha: senha.value,
         rm: Number(rmValue),
-        funcao: funcao.value
+        funcao: "ALUNO"
     };
 
     console.log(novoUsuario);

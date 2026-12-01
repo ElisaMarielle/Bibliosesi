@@ -48,11 +48,15 @@ header .ordena{
     list-style: none;
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr 1fr 1fr 2fr; /* aluno: 5 itens */
+    /* aluno: 5 itens (sem o link de administração). minmax() garante que
+       nenhum item (principalmente o "Sair") saia da tela em celulares baixos */
+    grid-template-rows: repeat(4, minmax(64px, 1fr)) minmax(64px, 2fr);
+    height: 100%;
     padding: 0;
+    overflow-y: auto;
 }
 .navegar nav ul.com-adm{
-    grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr; /* adm: 6 itens */
+    grid-template-rows: repeat(6, minmax(64px, 1fr)); /* adm: 6 itens */
 }
 .navegar #link-administracao{
     display: none;
@@ -84,13 +88,10 @@ nav ul li a:hover::after {
 }
 .navegar .nav-links{
     display: flex;
-    gap: 5px;
+    gap: 10px;
     align-items: center;
     border-bottom: 2px solid var(--white);
-    padding: 40px 10px;
-}
-.nav-links:nth-child(3){
-    padding-bottom: 50px;
+    padding: 0 12px 0 18px;
 }
 .navegar nav .bt-sair{
     display: flex;
@@ -117,7 +118,7 @@ nav ul li a:hover::after {
   top: 0;
   right: 0;
   height: 100%;
-  width: 45vw;
+  width: clamp(230px, 34vw, 340px);
   background-color: var(--primary);
   color: var(--white);
   transform: translateX(100%);

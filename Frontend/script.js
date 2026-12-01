@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const adminLink = document.querySelector("#link-administracao");
   const usuario = JSON.parse(localStorage.getItem("usuario") || "null");
 
-  if (adminLink && usuario?.funcao === "ADM") adminLink.style.display = "flex";
+  // O link de administração fica escondido (CSS) e só aparece para ADM
   const menuLista = document.querySelector(".navegar nav ul");
   if (adminLink && usuario && usuario.funcao === "ADM") {
     adminLink.style.display = "flex";
@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const aberto = nav.classList.contains("active");
       if (overlay) overlay.classList.toggle("ativo", aberto);
       const main = document.querySelector("main");
-      if (main) main.style.filter = aberto ? "grayscale(100%) blur(3px)" : "grayscale(0) blur(0)";
+      if (main) main.style.filter = aberto ? "grayscale(100%) blur(3px)" : "none";
       document.body.style.overflow = aberto ? "hidden" : "";
     });
   }

@@ -10,12 +10,17 @@ body {
     overflow-x: hidden;
 }
 
-main {
-    padding: 40px;
+main{
+    display: flex;
+    align-items: center;
+    height: 90vh;
+}
+
+main.emprestimos {
+    padding: 100px 40px 40px;
 }
 
 /* ------------ EMPRÉSTIMO ------------ */
-
 .emprestimo-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -25,7 +30,6 @@ main {
 }
 
 /* ------------ LISTA DE LIVROS ------------ */
-
 .emp-lista {
     background: #e2e2e2;
     border-radius: 10px;

@@ -1,11 +1,20 @@
-/* ==================== INÍCIO ==================== */
-*{
-    padding: 0;
+* {
     margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
- 
+
+body {
+    background: #f5eeee;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+/* ==================== INÍCIO ==================== */
+
 .inicio {
+    max-width: 1400px;
+    margin: 0 auto;
     padding: 100px 7% 30px;
     font-family: 'DM Sans', sans-serif;
     color: #292323;
@@ -319,6 +328,30 @@
 
     .noticia-destaque {
         grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* tablet: o 3º card ficaria sozinho na linha, então ocupa a linha inteira */
+@media (min-width: 601px) and (max-width: 900px) {
+    .card-noticia:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .card-noticia:last-child:nth-child(odd) .card-img {
+        height: 100%;
+        min-height: 200px;
+    }
+
+    .card-noticia:last-child:nth-child(odd) .card-conteudo {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .card-noticia:last-child:nth-child(odd) .card-conteudo h3 {
+        min-height: auto;
     }
 }
 

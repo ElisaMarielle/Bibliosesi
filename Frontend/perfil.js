@@ -57,13 +57,7 @@ async function carregarPerfil() {
     document.querySelector("#nome").textContent = usuario.nome || "";
     document.querySelector("#rm").textContent = usuario.rm ? `RM: ${usuario.rm}` : "";
     document.querySelector("#email").textContent = usuario.email || "";
-    const fotoSalva = localStorage.getItem(`fotoPerfil_${usuario.id}`);
-    if (fotoSalva) {
-        document.querySelector("#foto-perfil").src = fotoSalva;
-    } else {
-        document.querySelector("#foto-perfil").src = "../img/profile_placeholder.png";
-    }
-    if (usuario.funcao === "ADM") document.querySelector("#link-administracao").style.display = "flex";
+    if (usuario.fotoPerfil) document.querySelector("#foto-perfil").src = usuario.fotoPerfil;
 
     let favoritos = [];
     try {
@@ -87,13 +81,16 @@ async function carregarPerfil() {
 
         historico.innerHTML = "";
         if (!emprestimos.length) historico.appendChild(criarLinha("Você ainda não realizou empréstimos."));
-        posse.innerHTML = "";
-        if (!ativos.length) posse.appendChild(criarLinha("Você não tem livros em posse no momento."));
-        ativos.forEach(e => {
-            const p = document.createElement("p");
-            p.textContent = `${e.livro?.titulo || "Livro"} — Devolver até ${formatarData(e.data_devolucao)}`;
-            posse.appendChild(p);
-        });
+        // A página só tem o histórico; "em posse", favoritos e avisos são opcionais
+        if (posse) {
+            posse.innerHTML = "";
+            if (!ativos.length) posse.appendChild(criarLinha("Você não tem livros em posse no momento."));
+            ativos.forEach(e => {
+                const p = document.createElement("p");
+                p.textContent = `${e.livro?.titulo || "Livro"} — Devolver até ${formatarData(e.data_devolucao)}`;
+                posse.appendChild(p);
+            });
+        }
 
         emprestimos.forEach(e => {
             const livro = e.livro?.titulo || "Livro";
@@ -103,36 +100,40 @@ async function carregarPerfil() {
             historico.appendChild(p);
         });
 
-        favoritosLista.innerHTML = "";
-        const idsFavoritos = [...new Set(favoritos.map(String))];
-        if (!idsFavoritos.length) favoritosLista.appendChild(criarLinha("Você ainda não favoritou livros."));
-        else {
-            const livrosResposta = await fetch(`${API}/livros/listar`);
-            const livros = await livrosResposta.json();
-            if (!livrosResposta.ok) throw new Error("Não foi possível carregar seus favoritos.");
-            idsFavoritos.forEach(id => {
-                const livro = livros.find(l => String(l.id) === id);
-                if (livro) favoritosLista.appendChild(criarLinha(livro.titulo));
-            });
+        if (favoritosLista) {
+            favoritosLista.innerHTML = "";
+            const idsFavoritos = [...new Set(favoritos.map(String))];
+            if (!idsFavoritos.length) favoritosLista.appendChild(criarLinha("Você ainda não favoritou livros."));
+            else {
+                const livrosResposta = await fetch(`${API}/livros/listar`);
+                const livros = await livrosResposta.json();
+                if (!livrosResposta.ok) throw new Error("Não foi possível carregar seus favoritos.");
+                idsFavoritos.forEach(id => {
+                    const livro = livros.find(l => String(l.id) === id);
+                    if (livro) favoritosLista.appendChild(criarLinha(livro.titulo));
+                });
+            }
         }
 
-        avisos.innerHTML = "";
-        const hoje = new Date(); hoje.setHours(0,0,0,0);
-        const pendentes = ativos.map(e => {
-            const prazo = new Date(e.data_devolucao); prazo.setHours(0,0,0,0);
-            return { e, dias: Math.ceil((prazo - hoje) / 86400000) };
-        }).filter(x => x.dias <= 3);
-        if (!pendentes.length) avisos.appendChild(criarLinha("Você não tem empréstimos próximos do vencimento."));
-        pendentes.forEach(({e,dias}) => {
-            const titulo = e.livro?.titulo || "Livro";
-            avisos.appendChild(criarLinha(dias < 0
-                ? `⚠ "${titulo}" está atrasado há ${Math.abs(dias)} dia(s).`
-                : dias === 0 ? `⚠ "${titulo}" vence hoje.`
-                : ` "${titulo}" vence em ${dias} dia(s).`));
-        });
+        if (avisos) {
+            avisos.innerHTML = "";
+            const hoje = new Date(); hoje.setHours(0,0,0,0);
+            const pendentes = ativos.map(e => {
+                const prazo = new Date(e.data_devolucao); prazo.setHours(0,0,0,0);
+                return { e, dias: Math.ceil((prazo - hoje) / 86400000) };
+            }).filter(x => x.dias <= 3);
+            if (!pendentes.length) avisos.appendChild(criarLinha("Você não tem empréstimos próximos do vencimento."));
+            pendentes.forEach(({e,dias}) => {
+                const titulo = e.livro?.titulo || "Livro";
+                avisos.appendChild(criarLinha(dias < 0
+                    ? `⚠ "${titulo}" está atrasado há ${Math.abs(dias)} dia(s).`
+                    : dias === 0 ? `⚠ "${titulo}" vence hoje.`
+                    : ` "${titulo}" vence em ${dias} dia(s).`));
+            });
+        }
     } catch (e) {
         historico.textContent = e.message;
-        avisos.textContent = "Não foi possível carregar os avisos.";
+        if (avisos) avisos.textContent = "Não foi possível carregar os avisos.";
     }
 }
 
