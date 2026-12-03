@@ -211,6 +211,15 @@ main#logcad .container {
    O ajuste para celular fica no próprio catalogo.css (@media 650px)
    ========================================================================== */
 
+@media (min-width: 200px) {
+    #descricaoDetalhes{
+        font-size: 16px;
+    }
+    #generoDetalhes span{
+        font-size: 16px;
+    }
+}
+
 @media (min-width: 769px) {
     .catalogo form .div-search input {
         min-width: 600px;
@@ -219,6 +228,8 @@ main#logcad .container {
     .catalogo form .div-search button {
         left: 75px;
     }
+
+    
 }
 
 @media (min-width: 1140px) {

@@ -6,29 +6,47 @@ const headersAuth = { "Authorization": "Bearer " + token };
 function mudarFoto() { document.querySelector(".mudar-foto").style.display = "flex"; }
 function cancelar() { document.querySelector(".mudar-foto").style.display = "none"; }
 
-function salvarFoto() {
+function redimensionar(arquivo, tamanho = 256) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            const lado = Math.min(img.width, img.height); // recorte quadrado
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = tamanho;
+            canvas.getContext("2d").drawImage(
+                img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tamanho, tamanho
+            );
+            URL.revokeObjectURL(img.src);
+            resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+        img.src = URL.createObjectURL(arquivo);
+    });
+}
+
+async function salvarFoto() {
     const arquivo = document.querySelector("#foto").files[0];
-
     if (!arquivo) return alert("Selecione uma imagem primeiro.");
+    if (!arquivo.type.startsWith("image/")) return alert("Selecione uma imagem válida.");
 
-    if (!arquivo.type.startsWith("image/")) {
-        return alert("Selecione uma imagem válida.");
-    }
+    try {
+        const fotoPerfil = await redimensionar(arquivo);
 
-    if (!usuario?.id) return alert("Faça login novamente.");
+        const resp = await fetch(`${API}/usuarios/atualizar/${usuario.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ fotoPerfil })
+        });
+        if (!resp.ok) throw new Error("Não foi possível salvar a foto.");
 
-    const reader = new FileReader();
-
-    reader.onload = function () {
-        localStorage.setItem(`fotoPerfil_${usuario.id}`, reader.result);
-
-        document.querySelector("#foto-perfil").src = reader.result;
+        usuario.fotoPerfil = fotoPerfil;
+        localStorage.setItem("usuario", JSON.stringify(usuario));
+        document.querySelector("#foto-perfil").src = fotoPerfil;
         document.querySelector(".mudar-foto").style.display = "none";
-
         alert("Foto de perfil atualizada!");
-    };
-
-    reader.readAsDataURL(arquivo);
+    } catch (erro) {
+        alert(erro.message);
+    }
 }
 
 const fotoSalva = localStorage.getItem(`fotoPerfil_${usuario.id}`);

@@ -446,13 +446,7 @@ async function carregarFeedbacks(livroId) {
             avatar.className = "feedback-avatar";
             avatar.alt = "";
 
-            const idUsuario = feedback.usuario?.id;
-
-            const fotoSalva = idUsuario
-                ? localStorage.getItem(`fotoPerfil_${idUsuario}`)
-                : null;
-
-            avatar.src = fotoSalva || "../img/profile_placeholder.png";
+            avatar.src = feedback.usuario?.fotoPerfil || "../img/profile_placeholder.png";
 
             avatar.onerror = () => {
                 avatar.onerror = null;
